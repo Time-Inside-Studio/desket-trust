@@ -4,7 +4,9 @@
 
 ## 提交公钥
 
-1. 准备制包工具导出的 `publisher.json`，核对 `publisherId`、`keyId` 与实际签名包一致。私钥由发布者在本地保管。
+创作者可以通过 `bun run trust keygen ../sealed/author.pem ../unlock/author.bin ../exchange/author.pem` 单独生成发布者密钥。提前准备这三个目录。前两个文件分别由创作者保管，第三个文件是公开的 SPKI PEM 公钥。根密钥用于授权，目录密钥用于签发信任目录，发布者密钥用于签署 `.petpkg`。
+
+1. 准备 `publisher.json`，将公钥 PEM 全文写入 `publicKey`，核对 `publisherId`、`keyId` 与实际签名包一致。Desket 制包命令使用 `--key=../sealed/author.pem --key-id=example.author.2026 --key-unlock=../unlock/author.bin` 读取发布者密钥和配套解锁文件。
 2. 将公钥文件放到 `publishers/<keyId>.json`。例如密钥 ID 为 `example.author.2026`，文件路径为 `publishers/example.author.2026.json`。
 3. 在仓库根目录运行 `bun run check`，核对输出的 SHA-256 指纹。指纹按 SPKI DER 字节计算。
 4. 向 `main` 发起 Pull Request，附上由发布者控制的公开主页、指纹核对地址及签名包样本链接。维护者通过独立渠道核对发布者身份、指纹与申请范围。
