@@ -1,0 +1,10 @@
+{
+  "name": "desket-trust",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun scripts/cli.ts check",
+    "sign": "bun scripts/cli.ts sign",
+    "verify": "bun scripts/cli.ts verify"
+  }
+}
