@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "bun scripts/cli.ts check",
+    "trust": "bun scripts/cli.ts",
     "sign": "bun scripts/cli.ts sign",
     "verify": "bun scripts/cli.ts verify"
   }

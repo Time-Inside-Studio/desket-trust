@@ -6,3 +6,6 @@
 *.p12
 *.pfx
 *.der
+*.bin
+*.unlock
+/work/

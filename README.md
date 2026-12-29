@@ -22,25 +22,21 @@
 
 轮换时为新密钥申请新的 `keyId`。撤销时将原 `keyId` 追加到 [revoked.json](revoked.json) 数组，保留原公钥文件，便于客户端按 ID 和指纹核对。PR 检查会与目标分支比对已有的发布者绑定、授权范围及撤销历史。
 
-## 签发目录
+## 信任与签发
 
-使用 Bun 1.4.4 和审核通过的源码。目录签名密钥与发布者密钥分开管理，签发环境持有 Ed25519 私钥，客户端独立预置对应的根密钥 ID 和 SPKI PEM 公钥。CI 只执行公开数据校验和测试。
+三把离线根密钥中任意两把共同授权一把目录签名密钥。日常发布由目录签名密钥完成。根轮换同时满足新、旧两组各两份签名。公开的 [authority.json](authority.json) 从空数组开始，按顺序追加根集合与目录授权。每条记录绑定前一条记录的摘要。
 
-下例使用示例根密钥 ID `desket.root.1` 和版本号 `1`。每次发布（含续期）选用高于历次发布的正整数版本号。签发后有效期为 30 天，维护者在到期前重新签发。
+维护者使用 Bun 1.4.4 运行以下检查。测试通过临时密钥演练首次签发、根密钥丢失、发布密钥泄露、过期续签和目录恢复。
 
-```sh
-bun test
+~~~sh
 bun run check
-bun run sign 1 desket.root.1 ../keys/directory-private.pem
-bun run verify dist/v1/1/registry.json desket.root.1 ../keys/directory-public.pem 1
-```
+bun test
+~~~
 
-签发命令在 `dist/v1/<revision>/registry.json` 创建独立产物，同一路径只写入一次。验签命令最后一个参数是最低可接受版本。命令核对指定根公钥、签名、版本、有效期，以及与当前检出记录的逐字节一致性。
+[离线签发与恢复手册](docs/ceremony.md) 包含密钥生成、分开保管、逐人复核、日常发布与应急操作。GitHub Actions 执行公开数据校验和临时密钥测试。正式密钥由各持有人在离线环境生成并保管。
 
-将验签通过的 `registry.json` 作为对应版本的 GitHub Release 附件。镜像分发同一份文件。首次发布后的[最新目录下载地址](https://github.com/Time-Inside-Studio/desket-trust/releases/latest/download/registry.json)指向最新正式版的同名附件。
+## 分发与接入
 
-## 客户端读取
+每次发布同时分发 `authority.json` 和 `registry.json` 两份公开文件。前者提供完整授权历史，后者携带已签名的发布者目录。镜像可以直接分发这两个文件。应用发行包预置经过独立核对的授权摘要。客户端先验证授权历史并保存最新授权，再验签并保存对应的目录版本。
 
-`registry.json` 是单个 JSON 信封。客户端按 `keyId` 在本地选择预置根公钥，将 `payload` 与 `signature` 从标准 Base64 解码，使用 Ed25519 对原始载荷字节验签。适配器将载荷字节和签名的 Base64 字符串交给 `PublisherSource`。
-
-载荷为 UTF-8 JSON，末尾包含一个 LF，大小上限为 1 MiB。`format` 为 `desket-publisher-directory`，`version` 为 `1`，`revision` 为发布序号，`expiresAt` 为 Unix 毫秒时间戳。`keys` 包含全部公钥记录，`revoked` 为撤销的密钥 ID 数组，撤销优先于授权。客户端持久化已接受的最高版本，后续读取时将其作为 `minimumRevision`。
+[客户端验证协议](docs/protocol.md) 说明签名字节、有效期、版本下限和 `PublisherSource` 适配方式。参考实现位于 [release.ts](scripts/release.ts)。
